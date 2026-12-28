@@ -1,5 +1,7 @@
 package com.schoollibrary.model;
 
+import com.schoollibrary.exception.BorrowLimitExceededException;
+import com.schoollibrary.exception.ItemNotAvailableException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -65,7 +67,8 @@ public class Loan {
         return Collections.unmodifiableList(borrowedItems);
     }
 
-    public void addLoanItem(LibraryItem item) {
+    public void addLoanItem(LibraryItem item)
+            throws BorrowLimitExceededException, ItemNotAvailableException {
         if (item == null) {
             throw new IllegalArgumentException("Koleksi yang dipinjam tidak boleh null.");
         }
@@ -74,12 +77,15 @@ public class Loan {
         }
         int limit = member.getBorrowingPolicy().getMaximumBorrowLimit();
         if (borrowedItems.size() + 1 > limit) {
-            throw new IllegalStateException(
-                    "Jumlah koleksi melebihi batas maksimum peminjaman (" + limit + " item).");
+            throw new BorrowLimitExceededException(
+                    "Jumlah koleksi melebihi batas maksimum peminjaman (" + limit + " item).",
+                    borrowedItems.size() + 1,
+                    limit);
         }
         if (!item.isAvailable()) {
-            throw new IllegalStateException(
-                    "Koleksi dengan ID '" + item.getItemId() + "' (" + item.getTitle() + ") sedang tidak tersedia.");
+            throw new ItemNotAvailableException(
+                    "Koleksi dengan ID '" + item.getItemId() + "' (" + item.getTitle() + ") sedang tidak tersedia.",
+                    item.getItemId());
         }
         borrowedItems.add(item);
         item.setAvailabilityStatus(false);
